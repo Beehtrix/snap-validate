@@ -428,6 +428,28 @@ const asyncSchema = {
 const asyncResult = await validateAsync(asyncSchema, userData);
 ```
 
+#### Async results that arrive out of order
+
+Two checks started from the same input can finish in either order: a fast "taken" answer for
+`bob` can land before a slow answer for `alice`. Each `safeParseAsync` call returns its own
+result, so nothing is mixed up inside the library, but if your form writes every result into
+one place, the older one can arrive last and win. Count the runs and drop the ones that are no
+longer the newest:
+
+```javascript
+let latest = 0;
+
+async function checkUsername(value) {
+  const id = ++latest;
+  const result = await safeParseAsync(usernameValidator(value), value);
+  if (id !== latest) return; // a newer check has started, drop this one
+  showResult(result);
+}
+```
+
+`tests/async-order.test.js` holds the three cases: results stay with their own input, the guard
+keeps the newer result, and without the guard the late result wins.
+
 ## Security and Pattern Validation
 
 ### Safe Pattern Validation
