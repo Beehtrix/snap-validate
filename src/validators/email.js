@@ -24,6 +24,12 @@ const email = (value) => {
           !v.endsWith('.') &&
           !v.includes('.@') &&
           !v.includes('@.') &&
+          // a domain label can't start or end with a hyphen (RFC 1035), so
+          // 'a@-bad-.com' can never receive mail
+          !v
+            .slice(v.indexOf('@') + 1)
+            .split('.')
+            .some((label) => label.startsWith('-') || label.endsWith('-')) &&
           // the domain needs at least one dot: 'a@b' isn't deliverable
           v.slice(v.indexOf('@') + 1).includes('.')),
       'Invalid email format'

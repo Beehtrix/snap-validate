@@ -245,6 +245,19 @@ describe('Snap Validate Tests', () => {
       expect(Date.now() - start).toBeLessThan(50);
     });
 
+    test('should reject a domain label that starts or ends with a hyphen', () => {
+      for (const value of ['a@-bad-.com', 'a@example-.com', 'a@-example.com']) {
+        const result = validators.email(value).validate();
+        expect(result.isValid).toBe(false);
+        expect(result.errors).toEqual(['Invalid email format']);
+      }
+    });
+
+    test('should accept hyphens inside a domain label', () => {
+      expect(validators.email('a@my-site.com').validate().isValid).toBe(true);
+      expect(validators.email('a@my-site.co.uk').validate().isValid).toBe(true);
+    });
+
     test('should still accept dotted and tagged addresses', () => {
       expect(
         validators.email('first.last@example.com').validate().isValid
