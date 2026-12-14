@@ -9,7 +9,7 @@
  * the safe patterns take about 1 ms, and the 0.5.2 between() bug took ~200 ms
  * at this length.
  */
-const { validators, BaseValidator } = require('../src/index');
+const { validators, BaseValidator, detectCardBrand } = require('../src/index');
 const { MAX_INPUT_LENGTH } = require('../src/utils/safeRegex');
 
 const LIMIT_MS = 100;
@@ -137,6 +137,18 @@ describe('ReDoS stress: input far over the length limit', () => {
   ])('%s is rejected quickly', (_name, make) => {
     const { ms, result } = timed(() => make().validate());
     expect(result.isValid).toBe(false);
+    expect(ms).toBeLessThan(LIMIT_MS);
+  });
+});
+
+describe('ReDoS stress: detectCardBrand', () => {
+  test.each([
+    ['long digits', '4'.repeat(N)],
+    ['long dashes', '4-'.repeat(N / 2)],
+    ['long non-digits', 'a'.repeat(N)],
+    ['huge input', '4'.repeat(HUGE)]
+  ])('%s finishes quickly', (_name, input) => {
+    const { ms } = timed(() => detectCardBrand(input));
     expect(ms).toBeLessThan(LIMIT_MS);
   });
 });

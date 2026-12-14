@@ -291,6 +291,20 @@ validators.creditCard('4532015112830366').validate();
 validators.creditCard('4532-0151-1283-0366').validate();
 ```
 
+A recognised brand must use its own length: a 13-digit Mastercard or a 16-digit Amex is refused with "Invalid card number length". Numbers with an unknown prefix keep the 13 to 19 digit rule.
+
+### Card Brand Detection
+
+```javascript
+import { detectCardBrand } from 'snap-validate';
+
+detectCardBrand('4532 0151 1283 0366'); // 'visa'
+detectCardBrand('37'); // 'amex' (works on partial input)
+detectCardBrand('abc'); // null
+```
+
+Only seven brands are detected: `amex`, `diners`, `jcb`, `visa`, `mastercard`, `discover` and `unionpay`. Regional or co-branded cards may not match, or may get a partner's label.
+
 ### URL Validation
 
 ```javascript

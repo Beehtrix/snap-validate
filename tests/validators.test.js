@@ -3,7 +3,8 @@ const {
   validate,
   BaseValidator,
   ValidationResult,
-  validateAsync
+  validateAsync,
+  detectCardBrand
 } = require('../src/index');
 
 describe('Snap Validate Tests', () => {
@@ -715,6 +716,80 @@ describe('Snap Validate Tests', () => {
         expect(result.isValid).toBe(false);
         expect(result.errors).toContain('Invalid credit card number');
       }
+    });
+
+    test('should reject a brand number with the wrong length', () => {
+      const wrongLength = [
+        '5100000000003', // 13-digit Mastercard
+        '3714496353984312', // 16-digit Amex
+        '42222222222222' // 14-digit Visa
+      ];
+      for (const bad of wrongLength) {
+        const result = validators.creditCard(bad).validate();
+        expect(result.isValid).toBe(false);
+        expect(result.errors).toContain('Invalid card number length');
+      }
+    });
+
+    test('should accept each brand at its own length', () => {
+      const valid = [
+        '371449635398431', // Amex, 15
+        '30569309025904', // Diners, 14
+        '3530111333300000', // JCB, 16
+        '4222222222222', // Visa, 13
+        '2223003122003222', // Mastercard 2-series, 16
+        '6011111111111117', // Discover, 16
+        '6200000000000005' // UnionPay, 16
+      ];
+      for (const good of valid) {
+        expect(validators.creditCard(good).validate().isValid).toBe(true);
+      }
+    });
+
+    test('should keep the 13-19 digit rule for unknown prefixes', () => {
+      expect(validators.creditCard('7000000000000005').validate().isValid).toBe(
+        true
+      );
+    });
+  });
+
+  describe('detectCardBrand', () => {
+    test('should detect each brand from its prefix', () => {
+      expect(detectCardBrand('371449635398431')).toBe('amex');
+      expect(detectCardBrand('30569309025904')).toBe('diners');
+      expect(detectCardBrand('3530111333300000')).toBe('jcb');
+      expect(detectCardBrand('4222222222222')).toBe('visa');
+      expect(detectCardBrand('5100000000000008')).toBe('mastercard');
+      expect(detectCardBrand('6011111111111117')).toBe('discover');
+      expect(detectCardBrand('6200000000000005')).toBe('unionpay');
+    });
+
+    test('should respect the boundaries of the number ranges', () => {
+      expect(detectCardBrand('2220000000000000')).toBe(null);
+      expect(detectCardBrand('2221000000000000')).toBe('mastercard');
+      expect(detectCardBrand('2720000000000000')).toBe('mastercard');
+      expect(detectCardBrand('2721000000000000')).toBe(null);
+      expect(detectCardBrand('3527000000000000')).toBe(null);
+      expect(detectCardBrand('3528000000000000')).toBe('jcb');
+      expect(detectCardBrand('3589000000000000')).toBe('jcb');
+      expect(detectCardBrand('3590000000000000')).toBe(null);
+    });
+
+    test('should detect a brand from a partial number', () => {
+      expect(detectCardBrand('4')).toBe('visa');
+      expect(detectCardBrand('37')).toBe('amex');
+    });
+
+    test('should ignore spaces and dashes', () => {
+      expect(detectCardBrand('4222 2222-2222 2')).toBe('visa');
+    });
+
+    test('should return null for empty, missing or non-digit input', () => {
+      expect(detectCardBrand('')).toBe(null);
+      expect(detectCardBrand(null)).toBe(null);
+      expect(detectCardBrand(undefined)).toBe(null);
+      expect(detectCardBrand('abc')).toBe(null);
+      expect(detectCardBrand('4a22')).toBe(null);
     });
   });
 

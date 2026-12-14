@@ -9,7 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **`detectCardBrand(number)`** - returns the card brand (`amex`, `diners`, `jcb`, `visa`, `mastercard`, `discover` or `unionpay`) from the leading digits, or `null`. Spaces and dashes are ignored, partial input works (`'4'` is `visa`), and only seven brands are detected. It is exported at the top level, not as a validator.
 - **Phone numbers checked against their country's own shape** - `validators.phone(value, 'in')`, and `'uk'`, `'de'`, `'fr'`, `'au'` and `'ca'`, accept a number written the way that country writes it, at home or with the country code: `98765 43210` and `+91 98765 43210`, `020 7946 0958` and `+44 (0)20 7946 0958`, `0151 23456789` and `+49 151 23456789`. Only mobile and geographic landline ranges pass, so a country's toll-free, premium-rate and service ranges are refused, such as UK `070` personal numbers, German `0700`, `0800` and `0900`, Indian `1800` and French `08` and `09`. A letter is refused rather than dropped, a trunk `0` straight after the country code is forgiven only in brackets, a `+` anywhere but the front of the number is refused, and the country code itself may be bracketed as in `(+44) 20 7946 0958`. `us`, `international` and `simple` are unchanged. ([#91](https://github.com/aniru-dh21/snap-validate/issues/91))
+### Changed
+
+- **`creditCard` checks the length for each card brand** - a number whose brand is recognised must use that brand's length, so a 13-digit Mastercard, a 16-digit Amex or a 14-digit Visa is now refused with "Invalid card number length". Numbers with an unknown prefix are checked as before.
+
 ### Fixed
 
 - **`creditCard` rejects numbers starting with 0** - an all-zero number like `0000 0000 0000 0000` passed, because its Luhn sum is 0. No card network issues numbers starting with 0, so these now fail with "Invalid credit card number". ([#102](https://github.com/aniru-dh21/snap-validate/issues/102))

@@ -373,6 +373,27 @@ declare module 'snap-validate' {
   export function isRegexSafe(regex: RegExp): boolean;
 
   /**
+   * Card brands detected from a number's leading digits.
+   */
+  export type CardBrand =
+    | 'amex'
+    | 'diners'
+    | 'jcb'
+    | 'visa'
+    | 'mastercard'
+    | 'discover'
+    | 'unionpay';
+
+  /**
+   * Card brand from a number's leading digits (spaces and dashes ignored).
+   * Returns null for non-digit input or an unrecognised prefix. Only the
+   * seven brands above are detected; regional or co-branded cards may not match.
+   */
+  export function detectCardBrand(
+    number: string | null | undefined
+  ): CardBrand | null;
+
+  /**
    * Convert a snap-validate validator factory or schema object into a
    * reusable Standard Schema v1 (https://standardschema.dev), consumable by
    * tRPC, TanStack Form, Hono, and other Standard Schema tools.

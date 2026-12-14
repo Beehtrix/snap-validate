@@ -19,7 +19,9 @@ import {
   ParseError,
   safeRegexTest,
   safeRegexTestSync,
-  isRegexSafe
+  isRegexSafe,
+  detectCardBrand,
+  CardBrand
 } from 'snap-validate';
 
 // --- helpers ---------------------------------------------------------------
@@ -200,6 +202,7 @@ const testPromise: Promise<boolean> = safeRegexTest(/^\d+$/, '123');
 const legacyTimeout: Promise<boolean> = safeRegexTest(/^\d+$/, '123', 500);
 const syncTest: boolean = safeRegexTestSync(/^\d+$/, '123', 100);
 const safe: boolean = isRegexSafe(/^[a-z]+$/);
+const brand: CardBrand | null = detectCardBrand('4111 1111 1111 1111');
 // Deprecated but still accepted for compatibility
 const legacy: BaseValidator = new BaseValidator('x').setRegexTimeout(100);
 

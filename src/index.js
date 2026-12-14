@@ -14,6 +14,7 @@ const {
 } = require('./utils/safeRegex');
 const { toStandardSchema } = require('./standard');
 const { safeParse, safeParseAsync } = require('./parse');
+const { detectCardBrand } = require('./utils/cardBrand');
 
 module.exports = {
   BaseValidator,
@@ -26,5 +27,6 @@ module.exports = {
   safeRegexTestSync,
   isRegexSafe,
   safeParse,
-  safeParseAsync
+  safeParseAsync,
+  detectCardBrand
 };
