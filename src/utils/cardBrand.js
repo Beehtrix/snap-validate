@@ -9,7 +9,7 @@ const brandRules = [
   { brand: 'amex', pattern: /^3[47]/, lengths: [15] },
   {
     brand: 'diners',
-    pattern: /^(?:30|36|38|39)/,
+    pattern: /^(?:30[0-5]|3095|36|38|39)/,
     lengths: [14, 15, 16, 17, 18, 19]
   },
   {

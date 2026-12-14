@@ -69,6 +69,15 @@ const cases = [
   ],
   ['creditCard: long digits', () => validators.creditCard('4'.repeat(N))],
   ['creditCard: long dashes', () => validators.creditCard('4-'.repeat(N / 2))],
+  [
+    'cardExpiry: long digits then x',
+    () => validators.cardExpiry('1'.repeat(N) + 'x')
+  ],
+  [
+    'cardExpiry: long spaces then x',
+    () => validators.cardExpiry('12/28' + ' '.repeat(N - 5) + 'x')
+  ],
+  ['cvv: long digits then x', () => validators.cvv('1'.repeat(N) + 'x')],
   ['zipCode uk: long letters', () => validators.zipCode('A'.repeat(N), 'uk')],
   [
     'zipCode ca: repeated A1',
@@ -129,6 +138,8 @@ describe('ReDoS stress: input far over the length limit', () => {
     ['uuid', () => validators.uuid('a'.repeat(HUGE))],
     ['url', () => validators.url('http://' + 'a'.repeat(HUGE) + ' ')],
     ['zipCode', () => validators.zipCode('1'.repeat(HUGE), 'us')],
+    ['cardExpiry', () => validators.cardExpiry('1'.repeat(HUGE))],
+    ['cvv', () => validators.cvv('1'.repeat(HUGE))],
     ['between', () => new BaseValidator('1'.repeat(HUGE) + 'x').between(1, 2)],
     [
       'between (valid-looking number)',

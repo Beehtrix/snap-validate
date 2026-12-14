@@ -775,6 +775,15 @@ describe('Snap Validate Tests', () => {
       expect(detectCardBrand('3590000000000000')).toBe(null);
     });
 
+    test('should match only the Diners ranges 300-305 and 3095 under 30', () => {
+      expect(detectCardBrand('300')).toBe('diners');
+      expect(detectCardBrand('305')).toBe('diners');
+      expect(detectCardBrand('306')).toBe(null);
+      expect(detectCardBrand('3094')).toBe(null);
+      expect(detectCardBrand('3095')).toBe('diners');
+      expect(detectCardBrand('3096')).toBe(null);
+    });
+
     test('should detect a brand from a partial number', () => {
       expect(detectCardBrand('4')).toBe('visa');
       expect(detectCardBrand('37')).toBe('amex');
@@ -791,6 +800,155 @@ describe('Snap Validate Tests', () => {
       expect(detectCardBrand('abc')).toBe(null);
       expect(detectCardBrand('4a22')).toBe(null);
     });
+  });
+
+  describe('Card Expiry Validation', () => {
+    const now = new Date(2026, 11, 10);
+    const check = (value, options = { now }) =>
+      validators.cardExpiry(value, options).validate();
+
+    test.each(['12/28', '12 / 28', '12/2028', '1228', ' 12/28 ', '01/30'])(
+      'should accept %j',
+      (value) => {
+        expect(check(value).errors).toEqual([]);
+      }
+    );
+
+    test.each([
+      '00/28',
+      '13/28',
+      '1/28',
+      '12-28',
+      '122028',
+      '12/028',
+      '12/28x',
+      'abc',
+      '12/4028'
+    ])('should reject %j as invalid', (value) => {
+      expect(check(value).errors).toEqual(['Invalid expiry date']);
+    });
+
+    test('should reject a past month', () => {
+      expect(check('11/26').errors).toEqual(['Card has expired']);
+      expect(check('12/2025').errors).toEqual(['Card has expired']);
+    });
+
+    test('should accept a card until the end of its expiry month', () => {
+      const lastMoment = new Date(2028, 1, 29, 23, 59, 59, 999);
+      const nextMonth = new Date(2028, 2, 1);
+
+      expect(check('02/28', { now: lastMoment }).isValid).toBe(true);
+      expect(check('02/28', { now: nextMonth }).errors).toEqual([
+        'Card has expired'
+      ]);
+    });
+
+    test('should handle the change of year', () => {
+      const newYear = { now: new Date(2027, 0, 1) };
+
+      expect(check('12/26', newYear).errors).toEqual(['Card has expired']);
+      expect(check('01/27', newYear).isValid).toBe(true);
+    });
+
+    test('should reject a date more than 20 years ahead', () => {
+      expect(check('12/46').isValid).toBe(true);
+      expect(check('01/47').errors).toEqual(['Invalid expiry date']);
+      expect(check('12/2099').errors).toEqual(['Invalid expiry date']);
+    });
+
+    test.each(['', null, undefined])(
+      'should report only the required error for %p',
+      (value) => {
+        expect(check(value).errors).toEqual(['Expiry date is required']);
+      }
+    );
+
+    test('should accept a missing value when optional', () => {
+      expect(validators.cardExpiry('').optional().validate().isValid).toBe(
+        true
+      );
+    });
+
+    test.each([new Date('nonsense'), null, '2026-12-10'])(
+      'should not pass when now is %p',
+      (badNow) => {
+        expect(check('12/28', { now: badNow }).isValid).toBe(false);
+      }
+    );
+
+    test('should use the current date, read on each validate()', () => {
+      jest.useFakeTimers({ now: new Date(2028, 11, 31) });
+      try {
+        const validator = validators.cardExpiry('12/28');
+        expect(validator.validate().isValid).toBe(true);
+
+        jest.setSystemTime(new Date(2029, 0, 1));
+        expect(validator.validate().errors).toEqual(['Card has expired']);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  describe('CVV Validation', () => {
+    const check = (value, options) => validators.cvv(value, options).validate();
+
+    test('should require 4 digits for amex', () => {
+      expect(check('1234', { brand: 'amex' }).isValid).toBe(true);
+      expect(check('123', { brand: 'amex' }).errors).toEqual(['Invalid CVV']);
+    });
+
+    test.each(['diners', 'jcb', 'visa', 'mastercard', 'discover', 'unionpay'])(
+      'should require 3 digits for %s',
+      (brand) => {
+        expect(check('123', { brand }).isValid).toBe(true);
+        expect(check('1234', { brand }).errors).toEqual(['Invalid CVV']);
+      }
+    );
+
+    test.each([undefined, {}, { brand: undefined }, { brand: null }])(
+      'should accept 3 or 4 digits with options %p',
+      (options) => {
+        expect(check('123', options).isValid).toBe(true);
+        expect(check('012', options).isValid).toBe(true);
+        expect(check('1234', options).isValid).toBe(true);
+        expect(check('12', options).errors).toEqual(['Invalid CVV']);
+        expect(check('12345', options).errors).toEqual(['Invalid CVV']);
+      }
+    );
+
+    test('should take the brand from detectCardBrand', () => {
+      const brand = detectCardBrand('3782 822463 10005');
+
+      expect(check('1234', { brand }).isValid).toBe(true);
+      expect(check('123', { brand }).isValid).toBe(false);
+    });
+
+    test('should accept the brand in any case', () => {
+      expect(check('1234', { brand: 'AMEX' }).isValid).toBe(true);
+      expect(check('123', { brand: 'AMEX' }).isValid).toBe(false);
+    });
+
+    test.each(['maestro', '', 'constructor'])(
+      'should report the unknown brand %j',
+      (brand) => {
+        expect(check('123', { brand }).errors).toEqual([
+          `Unsupported card brand: ${brand}`
+        ]);
+      }
+    );
+
+    test('should reject anything but digits', () => {
+      expect(check('12a').errors).toEqual(['Invalid CVV']);
+      expect(check('12 3').errors).toEqual(['Invalid CVV']);
+    });
+
+    test.each(['', null, undefined])(
+      'should report only the required error for %p',
+      (value) => {
+        expect(check(value).errors).toEqual(['CVV is required']);
+      }
+    );
   });
 
   describe('URL Validation', () => {

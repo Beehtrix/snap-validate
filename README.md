@@ -305,6 +305,31 @@ detectCardBrand('abc'); // null
 
 Only seven brands are detected: `amex`, `diners`, `jcb`, `visa`, `mastercard`, `discover` and `unionpay`. Regional or co-branded cards may not match, or may get a partner's label.
 
+### Card Expiry Validation
+
+```javascript
+// MM/YY, MM/YYYY or MMYY; spaces are ignored
+validators.cardExpiry('12/28').validate();
+
+// Compare with a date of your choice instead of today
+validators.cardExpiry('12/28', { now: new Date(2028, 11, 31) }).validate();
+```
+
+A card is valid until the end of its expiry month. This uses the device's local time, which on a server is the server's time zone; pass `now` to control it. A two-digit year means `20YY`, and a date more than 20 years ahead is refused as a likely typo.
+
+### CVV Validation
+
+```javascript
+// 3 or 4 digits when the brand is not known
+validators.cvv('123').validate();
+
+// 4 digits for Amex, 3 for the other brands
+validators.cvv('1234', { brand: 'amex' }).validate();
+validators.cvv(cvv, { brand: detectCardBrand(cardNumber) }).validate();
+```
+
+`brand` takes the names `detectCardBrand()` returns, in lower or upper case. `null` is the same as no brand, and any other name fails with `Unsupported card brand: maestro`.
+
 ### URL Validation
 
 ```javascript
@@ -638,6 +663,8 @@ For quick prototypes without a bundler, you can load the package from a CDN that
 - `validators.email(value)`
 - `validators.phone(value, format?)`
 - `validators.creditCard(value)`
+- `validators.cardExpiry(value, options?)`
+- `validators.cvv(value, options?)`
 - `validators.url(value)`
 - `validators.password(value, options?)`
 - `validators.alphanumeric(value)`
@@ -654,6 +681,7 @@ For quick prototypes without a bundler, you can load the package from a CDN that
 - `ValidationFunction` - Type for validator functions used in schemas
 - `Schema` - Type for validation schema objects
 - `PasswordOptions` - Interface for password validation configuration
+- `CardExpiryOptions` / `CvvOptions` - Interfaces for `cardExpiry` (`now`) and `cvv` (`brand`) options
 - `PhoneFormat` / `CountryCode` - String-literal unions for `phone` / `zipCode` options
 - `CustomValidatorFunction` / `AsyncValidatorFunction` / `TransformFunction` - Callback types
 - `BaseValidator` - The chainable validator class

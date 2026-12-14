@@ -9,6 +9,8 @@ import {
   BaseValidator,
   ValidationResult,
   PasswordOptions,
+  CardExpiryOptions,
+  CvvOptions,
   Schema,
   SchemaValidationResult,
   StandardSchemaV1,
@@ -53,6 +55,18 @@ validators.phone('98765 43210', 'in');
 validators.phone('020 7946 0958', 'UK');
 validators.phone('0151 23456789', 'de');
 validators.phone('(+44) 20 7946 0958', 'uk');
+const expiryOptions: CardExpiryOptions = { now: new Date() };
+validators.cardExpiry('12/28');
+validators.cardExpiry('12/28', expiryOptions);
+const cvvOptions: CvvOptions = { brand: 'amex' };
+validators.cvv('123');
+validators.cvv('1234', cvvOptions);
+validators.cvv('1234', { brand: 'AMEX' });
+validators.cvv('123', { brand: detectCardBrand('4111 1111 1111 1111') });
+// @ts-expect-error - now must be a Date
+validators.cardExpiry('12/28', { now: '2026-12-10' });
+// @ts-expect-error - unsupported card brand
+validators.cvv('123', { brand: 'maestro' });
 // @ts-expect-error - unsupported phone format
 validators.phone('1234567890', 'mars');
 // @ts-expect-error - unsupported country

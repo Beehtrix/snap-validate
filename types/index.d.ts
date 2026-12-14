@@ -74,6 +74,25 @@ declare module 'snap-validate' {
   }
 
   /**
+   * Card expiry validation options
+   */
+  export interface CardExpiryOptions {
+    /** Date to compare with. Defaults to the device's current local time. */
+    now?: Date;
+  }
+
+  /**
+   * CVV validation options
+   */
+  export interface CvvOptions {
+    /**
+     * Amex needs 4 digits and the other brands 3. Without a brand (or with
+     * null, as returned by detectCardBrand()) 3 or 4 digits are accepted.
+     */
+    brand?: CardBrand | Uppercase<CardBrand> | null;
+  }
+
+  /**
    * Phone number format types
    */
   export type PhoneFormat =
@@ -292,6 +311,8 @@ declare module 'snap-validate' {
       format?: PhoneFormat | Uppercase<PhoneFormat>
     ): BaseValidator;
     creditCard(value: string): BaseValidator;
+    cardExpiry(value: string, options?: CardExpiryOptions): BaseValidator;
+    cvv(value: string, options?: CvvOptions): BaseValidator;
     url(value: string): BaseValidator;
     password(value: string, options?: PasswordOptions): BaseValidator;
     alphanumeric(value: string): BaseValidator;
