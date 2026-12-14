@@ -245,6 +245,28 @@ describe('Snap Validate Tests', () => {
       expect(Date.now() - start).toBeLessThan(50);
     });
 
+    test('should enforce the length limits from RFC 5321 and RFC 1035', () => {
+      for (const value of [
+        'a'.repeat(65) + '@example.com', // local part over 64
+        'a@' + 'b'.repeat(64) + '.com', // domain label over 63
+        'a@' + 'b'.repeat(290) + '.com' // address over 254
+      ]) {
+        expect(validators.email(value).validate().errors).toEqual([
+          'Invalid email format'
+        ]);
+      }
+    });
+
+    test('should accept an address at the length limits', () => {
+      const local = 'a'.repeat(64);
+      expect(validators.email(local + '@example.com').validate().isValid).toBe(
+        true
+      );
+      expect(
+        validators.email('a@' + 'b'.repeat(63) + '.com').validate().isValid
+      ).toBe(true);
+    });
+
     test('should still accept dotted and tagged addresses', () => {
       expect(
         validators.email('first.last@example.com').validate().isValid
