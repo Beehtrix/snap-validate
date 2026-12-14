@@ -1,6 +1,6 @@
 # Snap Validate ⚡
 
-**Form-ready validators for email, phone, credit card, postcode and password rules.** One function call each, readable error messages, zero dependencies, under 5 KB.
+**Form-ready validators for email, phone, credit card, postcode and password rules.** One function call each, readable error messages, zero dependencies, under 6 KB.
 
 [![npm version](https://img.shields.io/npm/v/snap-validate.svg?style=flat-square)](https://www.npmjs.com/package/snap-validate)
 [![CI](https://github.com/aniru-dh21/snap-validate/actions/workflows/ci.yml/badge.svg)](https://github.com/aniru-dh21/snap-validate/actions/workflows/ci.yml)
@@ -44,7 +44,7 @@ Step-by-step recipes, each tested against the framework's current release: [Reac
 
 - **Presets for the fields forms actually have.** Email, phone (US, international and seven countries), credit card with a Luhn check, US/Canadian/UK/German/Indian/Australian/French/Dutch postcodes, and configurable password rules. No regexes to write or maintain.
 - **Plain JavaScript.** No schema language to learn and no TypeScript compiler needed. Type definitions are included if you use TypeScript.
-- **Small.** Zero dependencies and under 5 KB min+gzip for the whole library, with the budget enforced in CI.
+- **Small.** Zero dependencies and under 6 KB minified and brotli-compressed for the whole library, with the budget enforced in CI.
 - **Fits your stack.** CommonJS and ESM, [Standard Schema v1](https://standardschema.dev), and [`safeParse`](#safeparse-parse-style-results) results with errors already grouped by field.
 - **Guards against regex denial-of-service.** Input-length limits and a check that rejects dangerous regex patterns.
 
@@ -719,7 +719,7 @@ npm audit
 # Type-check the TypeScript definitions (runs test-types.ts)
 npm run type-check
 
-# Check the bundle-size budget (5 kB)
+# Check the bundle-size budget (6 kB)
 npm run size
 
 # Run the usage examples
