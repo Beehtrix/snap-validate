@@ -18,7 +18,8 @@ export const {
   safeParseAsync,
   safeRegexTest,
   safeRegexTestSync,
-  isRegexSafe
+  isRegexSafe,
+  detectCardBrand
 } = cjs;
 
 export default cjs;

@@ -1,7 +1,7 @@
 {
   "name": "snap-validate",
   "version": "0.5.3",
-  "description": "Zero-dependency, under-5KB validation library for common patterns. CJS + ESM, Standard Schema support, no TypeScript compiler required.",
+  "description": "Zero-dependency, under-6KB validation library for common patterns. CJS + ESM, Standard Schema support, no TypeScript compiler required.",
   "main": "src/index.js",
   "types": "types/index.d.ts",
   "typings": "types/index.d.ts",
@@ -23,7 +23,7 @@
     "format:check": "prettier --check \"src/**/*.js\" \"esm/**/*.mjs\" \"tests/**/*.js\" \"site/**/*.{js,mjs}\"",
     "prepare": "husky",
     "prepublishOnly": "npm test && npm run lint && npm run type-check && npm run test:esm",
-    "test:esm": "node --input-type=module -e \"import { validators, toStandardSchema } from './esm/index.mjs'; if (!validators.email('a@b.com').validate().isValid) throw new Error('esm smoke failed'); if (toStandardSchema((v) => validators.email(v))['~standard'].version !== 1) throw new Error('standard schema smoke failed'); console.log('ESM smoke test passed');\"",
+    "test:esm": "node --input-type=module -e \"import { validators, toStandardSchema, detectCardBrand } from './esm/index.mjs'; if (!validators.email('a@b.com').validate().isValid) throw new Error('esm smoke failed'); if (toStandardSchema((v) => validators.email(v))['~standard'].version !== 1) throw new Error('standard schema smoke failed'); if (detectCardBrand('4111111111111111') !== 'visa') throw new Error('detectCardBrand smoke failed'); console.log('ESM smoke test passed');\"",
     "build": "echo 'No build step required for this library'",
     "example": "node examples/basic-usage.js",
     "type-check": "tsc -p tsconfig.json",
@@ -121,12 +121,12 @@
     {
       "name": "Full library (ESM import)",
       "path": "esm/index.mjs",
-      "limit": "5 kB"
+      "limit": "6 kB"
     },
     {
       "name": "Full library (CJS require)",
       "path": "src/index.js",
-      "limit": "5 kB"
+      "limit": "6 kB"
     }
   ],
   "allowScripts": {

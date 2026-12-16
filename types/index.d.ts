@@ -74,6 +74,25 @@ declare module 'snap-validate' {
   }
 
   /**
+   * Card expiry validation options
+   */
+  export interface CardExpiryOptions {
+    /** Date to compare with. Defaults to the device's current local time. */
+    now?: Date;
+  }
+
+  /**
+   * CVV validation options
+   */
+  export interface CvvOptions {
+    /**
+     * Amex needs 4 digits and the other brands 3. Without a brand (or with
+     * null, as returned by detectCardBrand()) 3 or 4 digits are accepted.
+     */
+    brand?: CardBrand | Uppercase<CardBrand> | null;
+  }
+
+  /**
    * Phone number format types
    */
   export type PhoneFormat =
@@ -292,6 +311,8 @@ declare module 'snap-validate' {
       format?: PhoneFormat | Uppercase<PhoneFormat>
     ): BaseValidator;
     creditCard(value: string): BaseValidator;
+    cardExpiry(value: string, options?: CardExpiryOptions): BaseValidator;
+    cvv(value: string, options?: CvvOptions): BaseValidator;
     url(value: string): BaseValidator;
     password(value: string, options?: PasswordOptions): BaseValidator;
     alphanumeric(value: string): BaseValidator;
@@ -371,6 +392,27 @@ declare module 'snap-validate' {
    * Check if a regex pattern is safe (best-effort static heuristic)
    */
   export function isRegexSafe(regex: RegExp): boolean;
+
+  /**
+   * Card brands detected from a number's leading digits.
+   */
+  export type CardBrand =
+    | 'amex'
+    | 'diners'
+    | 'jcb'
+    | 'visa'
+    | 'mastercard'
+    | 'discover'
+    | 'unionpay';
+
+  /**
+   * Card brand from a number's leading digits (spaces and dashes ignored).
+   * Returns null for non-digit input or an unrecognised prefix. Only the
+   * seven brands above are detected; regional or co-branded cards may not match.
+   */
+  export function detectCardBrand(
+    number: string | null | undefined
+  ): CardBrand | null;
 
   /**
    * Convert a snap-validate validator factory or schema object into a

@@ -50,6 +50,13 @@ const postcodeSamples = {
   nl: ['1012 AB', '101 AB']
 };
 
+const nextYear = String(new Date().getFullYear() + 1).slice(-2);
+const cardChecks = {
+  number: ['creditCard', ['4111 1111 1111 1111', '4111 1111 1111 1112']],
+  expiry: ['cardExpiry', [`12/${nextYear}`, '01/20']],
+  cvv: ['cvv', ['123', '12']]
+};
+
 const passwordDefaults = {
   minLength: 8,
   requireUppercase: true,
@@ -92,13 +99,25 @@ const PRESETS = {
     call: (o) => ['phone', [quote(o.format)]]
   },
   card: {
-    label: 'Card number',
-    idle: 'Type a card number, or try an example. Use test numbers, not a real card.',
+    label: 'Card details',
+    idle: 'Type a card detail, or try an example. Use test numbers, not a real card.',
     // Card numbers stay out of shared links and browser history.
     shareValue: false,
-    samples: () => ['4111 1111 1111 1111', '4111 1111 1111 1112'],
-    build: (value) => validators.creditCard(value),
-    call: () => ['creditCard', []]
+    options: [
+      {
+        type: 'select',
+        name: 'check',
+        label: 'Check',
+        choices: [
+          ['number', 'Number'],
+          ['expiry', 'Expiry date'],
+          ['cvv', 'CVV']
+        ]
+      }
+    ],
+    samples: (o) => cardChecks[o.check][1],
+    build: (value, o) => validators[cardChecks[o.check][0]](value),
+    call: (o) => [cardChecks[o.check][0], []]
   },
   postcode: {
     label: 'Postcode',
@@ -192,6 +211,7 @@ const PRESETS = {
 
 const optionState = {
   phone: { format: 'us' },
+  card: { check: 'number' },
   postcode: { country: 'uk' },
   password: { ...passwordDefaults }
 };
@@ -309,6 +329,13 @@ function run() {
   const config = PRESETS[preset];
   const options = optionState[preset] || {};
   const raw = pg.input.value;
+  // Number keypads have no "/", which expiry dates need.
+  const isDigits = preset === 'card' && options.check !== 'expiry';
+  pg.input.inputMode = isDigits
+    ? 'numeric'
+    : preset === 'phone'
+      ? 'tel'
+      : 'text';
   updateShareLink(options, raw);
 
   const validator = config.build(raw, options);
@@ -351,8 +378,6 @@ function run() {
 function selectPreset(name) {
   preset = name;
   pg.label.textContent = PRESETS[name].label;
-  pg.input.inputMode =
-    name === 'card' ? 'numeric' : name === 'phone' ? 'tel' : 'text';
   renderOptions();
 }
 

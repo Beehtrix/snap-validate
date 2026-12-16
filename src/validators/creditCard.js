@@ -1,5 +1,6 @@
 const { BaseValidator } = require('../core/BaseValidator');
 const { safeRegexTestSync } = require('../utils/safeRegex');
+const { detectCardBrand, getBrandLengths } = require('../utils/cardBrand');
 
 const luhnCheck = (num) => {
   let sum = 0;
@@ -38,6 +39,15 @@ const creditCard = (value) => {
 
       if (cleanValue.startsWith('0')) {
         return 'Invalid credit card number';
+      }
+
+      // A recognised brand must use one of its own lengths (e.g. a 13-digit
+      // Mastercard is refused). Unknown prefixes keep the 13-19 digit rule.
+      const brand = detectCardBrand(cleanValue);
+      const brandLengths = brand ? getBrandLengths(brand) : null;
+
+      if (brandLengths && !brandLengths.includes(cleanValue.length)) {
+        return 'Invalid card number length';
       }
 
       if (!luhnCheck(cleanValue)) {

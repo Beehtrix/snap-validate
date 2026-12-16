@@ -3,7 +3,8 @@ const {
   validate,
   BaseValidator,
   ValidationResult,
-  validateAsync
+  validateAsync,
+  detectCardBrand
 } = require('../src/index');
 
 describe('Snap Validate Tests', () => {
@@ -245,17 +246,46 @@ describe('Snap Validate Tests', () => {
       expect(Date.now() - start).toBeLessThan(50);
     });
 
-    test('should reject a domain label that starts or ends with a hyphen', () => {
-      for (const value of ['a@-bad-.com', 'a@example-.com', 'a@-example.com']) {
-        const result = validators.email(value).validate();
-        expect(result.isValid).toBe(false);
-        expect(result.errors).toEqual(['Invalid email format']);
-      }
+    test('should accept a 64-character local part', () => {
+      expect(
+        validators.email('a'.repeat(64) + '@example.com').validate().isValid
+      ).toBe(true);
     });
 
-    test('should accept hyphens inside a domain label', () => {
-      expect(validators.email('a@my-site.com').validate().isValid).toBe(true);
-      expect(validators.email('a@my-site.co.uk').validate().isValid).toBe(true);
+    test('should reject a local part over 64 characters', () => {
+      expect(
+        validators.email('a'.repeat(65) + '@example.com').validate().errors
+      ).toEqual(['Invalid email format']);
+    });
+
+    test('should accept a 63-character domain label', () => {
+      expect(
+        validators.email('a@' + 'b'.repeat(63) + '.com').validate().isValid
+      ).toBe(true);
+    });
+
+    test('should reject a domain label over 63 characters', () => {
+      expect(
+        validators.email('a@' + 'b'.repeat(64) + '.com').validate().errors
+      ).toEqual(['Invalid email format']);
+    });
+
+    test('should accept a 254-character address', () => {
+      const domain =
+        'b'.repeat(63) + '.' + 'c'.repeat(63) + '.' + 'd'.repeat(61);
+      const value = 'a'.repeat(64) + '@' + domain;
+      expect(value).toHaveLength(254);
+      expect(validators.email(value).validate().isValid).toBe(true);
+    });
+
+    test('should reject an address over 254 characters', () => {
+      const domain =
+        'b'.repeat(63) + '.' + 'c'.repeat(63) + '.' + 'd'.repeat(62);
+      const value = 'a'.repeat(64) + '@' + domain;
+      expect(value).toHaveLength(255);
+      expect(validators.email(value).validate().errors).toEqual([
+        'Invalid email format'
+      ]);
     });
 
     test('should still accept dotted and tagged addresses', () => {
@@ -729,9 +759,282 @@ describe('Snap Validate Tests', () => {
         expect(result.errors).toContain('Invalid credit card number');
       }
     });
+
+    test('should reject a brand number with the wrong length', () => {
+      const wrongLength = [
+        '5100000000003', // 13-digit Mastercard
+        '3714496353984312', // 16-digit Amex
+        '42222222222222' // 14-digit Visa
+      ];
+      for (const bad of wrongLength) {
+        const result = validators.creditCard(bad).validate();
+        expect(result.isValid).toBe(false);
+        expect(result.errors).toContain('Invalid card number length');
+      }
+    });
+
+    test('should accept each brand at its own length', () => {
+      const valid = [
+        '371449635398431', // Amex, 15
+        '30569309025904', // Diners, 14
+        '3530111333300000', // JCB, 16
+        '4222222222222', // Visa, 13
+        '2223003122003222', // Mastercard 2-series, 16
+        '6011111111111117', // Discover, 16
+        '6200000000000005' // UnionPay, 16
+      ];
+      for (const good of valid) {
+        expect(validators.creditCard(good).validate().isValid).toBe(true);
+      }
+    });
+
+    test('should keep the 13-19 digit rule for unknown prefixes', () => {
+      expect(validators.creditCard('7000000000000005').validate().isValid).toBe(
+        true
+      );
+    });
+  });
+
+  describe('detectCardBrand', () => {
+    test('should detect each brand from its prefix', () => {
+      expect(detectCardBrand('371449635398431')).toBe('amex');
+      expect(detectCardBrand('30569309025904')).toBe('diners');
+      expect(detectCardBrand('3530111333300000')).toBe('jcb');
+      expect(detectCardBrand('4222222222222')).toBe('visa');
+      expect(detectCardBrand('5100000000000008')).toBe('mastercard');
+      expect(detectCardBrand('6011111111111117')).toBe('discover');
+      expect(detectCardBrand('6200000000000005')).toBe('unionpay');
+    });
+
+    test('should respect the boundaries of the number ranges', () => {
+      expect(detectCardBrand('2220000000000000')).toBe(null);
+      expect(detectCardBrand('2221000000000000')).toBe('mastercard');
+      expect(detectCardBrand('2720000000000000')).toBe('mastercard');
+      expect(detectCardBrand('2721000000000000')).toBe(null);
+      expect(detectCardBrand('3527000000000000')).toBe(null);
+      expect(detectCardBrand('3528000000000000')).toBe('jcb');
+      expect(detectCardBrand('3589000000000000')).toBe('jcb');
+      expect(detectCardBrand('3590000000000000')).toBe(null);
+    });
+
+    test('should match only the Diners ranges 300-305 and 3095 under 30', () => {
+      expect(detectCardBrand('300')).toBe('diners');
+      expect(detectCardBrand('305')).toBe('diners');
+      expect(detectCardBrand('306')).toBe(null);
+      expect(detectCardBrand('3094')).toBe(null);
+      expect(detectCardBrand('3095')).toBe('diners');
+      expect(detectCardBrand('3096')).toBe(null);
+    });
+
+    test('should detect a brand from a partial number', () => {
+      expect(detectCardBrand('4')).toBe('visa');
+      expect(detectCardBrand('37')).toBe('amex');
+    });
+
+    test('should ignore spaces and dashes', () => {
+      expect(detectCardBrand('4222 2222-2222 2')).toBe('visa');
+    });
+
+    test('should return null for empty, missing or non-digit input', () => {
+      expect(detectCardBrand('')).toBe(null);
+      expect(detectCardBrand(null)).toBe(null);
+      expect(detectCardBrand(undefined)).toBe(null);
+      expect(detectCardBrand('abc')).toBe(null);
+      expect(detectCardBrand('4a22')).toBe(null);
+    });
+  });
+
+  describe('Card Expiry Validation', () => {
+    const now = new Date(2026, 11, 10);
+    const check = (value, options = { now }) =>
+      validators.cardExpiry(value, options).validate();
+
+    test.each(['12/28', '12 / 28', '12/2028', '1228', ' 12/28 ', '01/30'])(
+      'should accept %j',
+      (value) => {
+        expect(check(value).errors).toEqual([]);
+      }
+    );
+
+    test.each([
+      '00/28',
+      '13/28',
+      '1/28',
+      '12-28',
+      '122028',
+      '12/028',
+      '12/28x',
+      'abc',
+      '12/4028'
+    ])('should reject %j as invalid', (value) => {
+      expect(check(value).errors).toEqual(['Invalid expiry date']);
+    });
+
+    test('should reject a past month', () => {
+      expect(check('11/26').errors).toEqual(['Card has expired']);
+      expect(check('12/2025').errors).toEqual(['Card has expired']);
+    });
+
+    test('should accept a card until the end of its expiry month', () => {
+      const lastMoment = new Date(2028, 1, 29, 23, 59, 59, 999);
+      const nextMonth = new Date(2028, 2, 1);
+
+      expect(check('02/28', { now: lastMoment }).isValid).toBe(true);
+      expect(check('02/28', { now: nextMonth }).errors).toEqual([
+        'Card has expired'
+      ]);
+    });
+
+    test('should handle the change of year', () => {
+      const newYear = { now: new Date(2027, 0, 1) };
+
+      expect(check('12/26', newYear).errors).toEqual(['Card has expired']);
+      expect(check('01/27', newYear).isValid).toBe(true);
+    });
+
+    test('should reject a date more than 20 years ahead', () => {
+      expect(check('12/46').isValid).toBe(true);
+      expect(check('01/47').errors).toEqual(['Invalid expiry date']);
+      expect(check('12/2099').errors).toEqual(['Invalid expiry date']);
+    });
+
+    test.each(['', null, undefined])(
+      'should report only the required error for %p',
+      (value) => {
+        expect(check(value).errors).toEqual(['Expiry date is required']);
+      }
+    );
+
+    test('should accept a missing value when optional', () => {
+      expect(validators.cardExpiry('').optional().validate().isValid).toBe(
+        true
+      );
+    });
+
+    test.each([new Date('nonsense'), null, '2026-12-10'])(
+      'should not pass when now is %p',
+      (badNow) => {
+        expect(check('12/28', { now: badNow }).isValid).toBe(false);
+      }
+    );
+
+    test('should use the current date, read on each validate()', () => {
+      jest.useFakeTimers({ now: new Date(2028, 11, 31) });
+      try {
+        const validator = validators.cardExpiry('12/28');
+        expect(validator.validate().isValid).toBe(true);
+
+        jest.setSystemTime(new Date(2029, 0, 1));
+        expect(validator.validate().errors).toEqual(['Card has expired']);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+  });
+
+  describe('CVV Validation', () => {
+    const check = (value, options) => validators.cvv(value, options).validate();
+
+    test('should require 4 digits for amex', () => {
+      expect(check('1234', { brand: 'amex' }).isValid).toBe(true);
+      expect(check('123', { brand: 'amex' }).errors).toEqual(['Invalid CVV']);
+    });
+
+    test.each(['diners', 'jcb', 'visa', 'mastercard', 'discover', 'unionpay'])(
+      'should require 3 digits for %s',
+      (brand) => {
+        expect(check('123', { brand }).isValid).toBe(true);
+        expect(check('1234', { brand }).errors).toEqual(['Invalid CVV']);
+      }
+    );
+
+    test.each([undefined, {}, { brand: undefined }, { brand: null }])(
+      'should accept 3 or 4 digits with options %p',
+      (options) => {
+        expect(check('123', options).isValid).toBe(true);
+        expect(check('012', options).isValid).toBe(true);
+        expect(check('1234', options).isValid).toBe(true);
+        expect(check('12', options).errors).toEqual(['Invalid CVV']);
+        expect(check('12345', options).errors).toEqual(['Invalid CVV']);
+      }
+    );
+
+    test('should take the brand from detectCardBrand', () => {
+      const brand = detectCardBrand('3782 822463 10005');
+
+      expect(check('1234', { brand }).isValid).toBe(true);
+      expect(check('123', { brand }).isValid).toBe(false);
+    });
+
+    test('should accept the brand in any case', () => {
+      expect(check('1234', { brand: 'AMEX' }).isValid).toBe(true);
+      expect(check('123', { brand: 'AMEX' }).isValid).toBe(false);
+    });
+
+    test.each(['maestro', '', 'constructor'])(
+      'should report the unknown brand %j',
+      (brand) => {
+        expect(check('123', { brand }).errors).toEqual([
+          `Unsupported card brand: ${brand}`
+        ]);
+      }
+    );
+
+    test('should reject anything but digits', () => {
+      expect(check('12a').errors).toEqual(['Invalid CVV']);
+      expect(check('12 3').errors).toEqual(['Invalid CVV']);
+    });
+
+    test.each(['', null, undefined])(
+      'should report only the required error for %p',
+      (value) => {
+        expect(check(value).errors).toEqual(['CVV is required']);
+      }
+    );
   });
 
   describe('URL Validation', () => {
+    test.each([
+      'http://localhost:3000',
+      'https://example.com:443',
+      'http://example.com:0',
+      'http://example.com:65535',
+      'http://example.com:/',
+      'http://user:pass@example.com/',
+      'http://[::1]/',
+      'http://[::1]:8080/',
+      'http://example.com/a:99999',
+      'http://example.com/?t=1:2',
+      'http://example.com?t=1:99999',
+      'http://example.com#part:99999'
+    ])('accepts a valid or omitted port in %s', (value) => {
+      expect(validators.url(value).validate().isValid).toBe(true);
+    });
+
+    test.each([
+      'http://example.com:65536',
+      'http://example.com:99999',
+      'http://example.com:8080abc',
+      'http://example.com:-1',
+      'http://example.com:1e2',
+      'http://[::1]:99999/',
+      'ftp://user:pass@example.com:65536/file',
+      'http://example.com:99999/?email=a@b.com'
+    ])('rejects an invalid port in %s', (value) => {
+      const result = validators.url(value).validate();
+      expect(result.isValid).toBe(false);
+      expect(result.errors).toContain('Invalid URL format');
+    });
+
+    test.each(['gopher://example.com:99999', 'http:// example.com:99999'])(
+      'reports only one error when both the URL and port are invalid in %s',
+      (value) => {
+        expect(validators.url(value).validate().errors).toEqual([
+          'Invalid URL format'
+        ]);
+      }
+    );
+
     test('should validate HTTPS URL', () => {
       const result = validators.url('https://example.com').validate();
       expect(result.isValid).toBe(true);

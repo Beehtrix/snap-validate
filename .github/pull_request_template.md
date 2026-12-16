@@ -22,7 +22,7 @@ Closes #<!-- issue number, if there is one -->
 - [ ] New or changed behaviour has tests
 - [ ] If I added or changed a validator or regex: it has a case in `tests/redos-stress.test.js`
 - [ ] If the public API changed: `types/index.d.ts` and `test-types.ts` are updated, and `npm run type-check` passes
-- [ ] If I added code to the library: `npm run size` is still under the 5 kB budget
+- [ ] If I added code to the library: `npm run size` is still under the 6 kB budget
 - [ ] If users will notice the change: README updated (and the website playground, if it affects a preset)
 
 By submitting this pull request, I agree to follow the [Code of Conduct](https://github.com/aniru-dh21/snap-validate/blob/main/CODE_OF_CONDUCT.md).

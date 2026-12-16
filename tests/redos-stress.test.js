@@ -9,7 +9,7 @@
  * the safe patterns take about 1 ms, and the 0.5.2 between() bug took ~200 ms
  * at this length.
  */
-const { validators, BaseValidator } = require('../src/index');
+const { validators, BaseValidator, detectCardBrand } = require('../src/index');
 const { MAX_INPUT_LENGTH } = require('../src/utils/safeRegex');
 
 const LIMIT_MS = 100;
@@ -36,6 +36,11 @@ const cases = [
   [
     'url: long host then space',
     () => validators.url('http://a' + 'a'.repeat(N) + ' x')
+  ],
+  ['url: long numeric port', () => validators.url('http://a:' + '9'.repeat(N))],
+  [
+    'url: long authority before query',
+    () => validators.url('http://' + 'a'.repeat(N - 8) + ':x?y')
   ],
   ['phone us: long digits', () => validators.phone('1'.repeat(N))],
   ['phone in: long digits', () => validators.phone('9'.repeat(N), 'in')],
@@ -69,6 +74,15 @@ const cases = [
   ],
   ['creditCard: long digits', () => validators.creditCard('4'.repeat(N))],
   ['creditCard: long dashes', () => validators.creditCard('4-'.repeat(N / 2))],
+  [
+    'cardExpiry: long digits then x',
+    () => validators.cardExpiry('1'.repeat(N) + 'x')
+  ],
+  [
+    'cardExpiry: long spaces then x',
+    () => validators.cardExpiry('12/28' + ' '.repeat(N - 5) + 'x')
+  ],
+  ['cvv: long digits then x', () => validators.cvv('1'.repeat(N) + 'x')],
   ['zipCode uk: long letters', () => validators.zipCode('A'.repeat(N), 'uk')],
   [
     'zipCode ca: repeated A1',
@@ -129,6 +143,8 @@ describe('ReDoS stress: input far over the length limit', () => {
     ['uuid', () => validators.uuid('a'.repeat(HUGE))],
     ['url', () => validators.url('http://' + 'a'.repeat(HUGE) + ' ')],
     ['zipCode', () => validators.zipCode('1'.repeat(HUGE), 'us')],
+    ['cardExpiry', () => validators.cardExpiry('1'.repeat(HUGE))],
+    ['cvv', () => validators.cvv('1'.repeat(HUGE))],
     ['between', () => new BaseValidator('1'.repeat(HUGE) + 'x').between(1, 2)],
     [
       'between (valid-looking number)',
@@ -137,6 +153,18 @@ describe('ReDoS stress: input far over the length limit', () => {
   ])('%s is rejected quickly', (_name, make) => {
     const { ms, result } = timed(() => make().validate());
     expect(result.isValid).toBe(false);
+    expect(ms).toBeLessThan(LIMIT_MS);
+  });
+});
+
+describe('ReDoS stress: detectCardBrand', () => {
+  test.each([
+    ['long digits', '4'.repeat(N)],
+    ['long dashes', '4-'.repeat(N / 2)],
+    ['long non-digits', 'a'.repeat(N)],
+    ['huge input', '4'.repeat(HUGE)]
+  ])('%s finishes quickly', (_name, input) => {
+    const { ms } = timed(() => detectCardBrand(input));
     expect(ms).toBeLessThan(LIMIT_MS);
   });
 });

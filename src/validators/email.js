@@ -19,7 +19,15 @@ const email = (value) => {
         // Check the length first so the regex never runs on huge input.
         v.length > MAX_INPUT_LENGTH ||
         !emailRegex.test(v) ||
-        (!v.includes('..') &&
+        // RFC 5321 limits the local part to 64 characters and the whole
+        // address to 254; RFC 1035 limits each domain label to 63.
+        (v.length <= 254 &&
+          v.slice(0, v.indexOf('@')).length <= 64 &&
+          v
+            .slice(v.indexOf('@') + 1)
+            .split('.')
+            .every((label) => label.length <= 63) &&
+          !v.includes('..') &&
           !v.startsWith('.') &&
           !v.endsWith('.') &&
           !v.includes('.@') &&

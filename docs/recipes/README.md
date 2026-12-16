@@ -9,6 +9,7 @@ Step-by-step guides for using snap-validate with popular frameworks. Each one is
 | [tRPC](trpc.md) | Pass the schema to `.input()` |
 | [Hono](hono.md) | `@hono/standard-validator` middleware |
 | [Express](express.md) | A small middleware using `safeParseAsync` |
+| [Fastify](fastify.md) | Call `safeParse` in the route handler (or a `preValidation` hook) |
 | [Next.js server actions](nextjs-server-actions.md) | `safeParse` inside the action, `fieldErrors` back to `useActionState` |
 
 The first four work because snap-validate implements [Standard Schema](https://standardschema.dev). Any other tool that accepts a Standard Schema works the same way: wrap your schema with `toStandardSchema()` and pass it in.

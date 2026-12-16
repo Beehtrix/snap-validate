@@ -1,6 +1,6 @@
 # Snap Validate ⚡
 
-**Form-ready validators for email, phone, credit card, postcode and password rules.** One function call each, readable error messages, zero dependencies, under 5 KB.
+**Form-ready validators for email, phone, credit card, postcode and password rules.** One function call each, readable error messages, zero dependencies, under 6 KB.
 
 [![npm version](https://img.shields.io/npm/v/snap-validate.svg?style=flat-square)](https://www.npmjs.com/package/snap-validate)
 [![CI](https://github.com/aniru-dh21/snap-validate/actions/workflows/ci.yml/badge.svg)](https://github.com/aniru-dh21/snap-validate/actions/workflows/ci.yml)
@@ -38,13 +38,13 @@ const form = useForm({ resolver: standardSchemaResolver(signup) });
 // errors.email.message -> 'Invalid email format'
 ```
 
-Step-by-step recipes, each tested against the framework's current release: [React Hook Form](docs/recipes/react-hook-form.md), [TanStack Form](docs/recipes/tanstack-form.md), [tRPC](docs/recipes/trpc.md), [Hono](docs/recipes/hono.md), [Express](docs/recipes/express.md) and [Next.js server actions](docs/recipes/nextjs-server-actions.md).
+Step-by-step recipes, each tested against the framework's current release: [React Hook Form](docs/recipes/react-hook-form.md), [TanStack Form](docs/recipes/tanstack-form.md), [tRPC](docs/recipes/trpc.md), [Hono](docs/recipes/hono.md), [Express](docs/recipes/express.md), [Fastify](docs/recipes/fastify.md) and [Next.js server actions](docs/recipes/nextjs-server-actions.md).
 
 ### Why snap-validate?
 
 - **Presets for the fields forms actually have.** Email, phone (US, international and seven countries), credit card with a Luhn check, US/Canadian/UK/German/Indian/Australian/French/Dutch postcodes, and configurable password rules. No regexes to write or maintain.
 - **Plain JavaScript.** No schema language to learn and no TypeScript compiler needed. Type definitions are included if you use TypeScript.
-- **Small.** Zero dependencies and under 5 KB min+gzip for the whole library, with the budget enforced in CI.
+- **Small.** Zero dependencies and under 6 KB minified and brotli-compressed for the whole library, with the budget enforced in CI.
 - **Fits your stack.** CommonJS and ESM, [Standard Schema v1](https://standardschema.dev), and [`safeParse`](#safeparse-parse-style-results) results with errors already grouped by field.
 - **Guards against regex denial-of-service.** Input-length limits and a check that rejects dangerous regex patterns.
 
@@ -291,10 +291,53 @@ validators.creditCard('4532015112830366').validate();
 validators.creditCard('4532-0151-1283-0366').validate();
 ```
 
+A recognised brand must use its own length: a 13-digit Mastercard or a 16-digit Amex is refused with "Invalid card number length". Numbers with an unknown prefix keep the 13 to 19 digit rule.
+
+### Card Brand Detection
+
+```javascript
+import { detectCardBrand } from 'snap-validate';
+
+detectCardBrand('4532 0151 1283 0366'); // 'visa'
+detectCardBrand('37'); // 'amex' (works on partial input)
+detectCardBrand('abc'); // null
+```
+
+Only seven brands are detected: `amex`, `diners`, `jcb`, `visa`, `mastercard`, `discover` and `unionpay`. Regional or co-branded cards may not match, or may get a partner's label.
+
+### Card Expiry Validation
+
+```javascript
+// MM/YY, MM/YYYY or MMYY; spaces are ignored
+validators.cardExpiry('12/28').validate();
+
+// Compare with a date of your choice instead of today
+validators.cardExpiry('12/28', { now: new Date(2028, 11, 31) }).validate();
+```
+
+A card is valid until the end of its expiry month. This uses the device's local time, which on a server is the server's time zone; pass `now` to control it. A two-digit year means `20YY`, and a date more than 20 years ahead is refused as a likely typo.
+
+### CVV Validation
+
+```javascript
+// 3 or 4 digits when the brand is not known
+validators.cvv('123').validate();
+
+// 4 digits for Amex, 3 for the other brands
+validators.cvv('1234', { brand: 'amex' }).validate();
+validators.cvv(cvv, { brand: detectCardBrand(cardNumber) }).validate();
+```
+
+`brand` takes the names `detectCardBrand()` returns, in lower or upper case. `null` is the same as no brand, and any other name fails with `Unsupported card brand: maestro`.
+
 ### URL Validation
+
+An explicit port must contain only digits and be between 0 and 65535. An empty port uses the default for the protocol.
 
 ```javascript
 validators.url('https://example.com').validate();
+validators.url('http://localhost:3000').validate().isValid; // true
+validators.url('http://localhost:65536').validate().isValid; // false
 ```
 
 ### Password Validation
@@ -624,6 +667,8 @@ For quick prototypes without a bundler, you can load the package from a CDN that
 - `validators.email(value)`
 - `validators.phone(value, format?)`
 - `validators.creditCard(value)`
+- `validators.cardExpiry(value, options?)`
+- `validators.cvv(value, options?)`
 - `validators.url(value)`
 - `validators.password(value, options?)`
 - `validators.alphanumeric(value)`
@@ -640,6 +685,7 @@ For quick prototypes without a bundler, you can load the package from a CDN that
 - `ValidationFunction` - Type for validator functions used in schemas
 - `Schema` - Type for validation schema objects
 - `PasswordOptions` - Interface for password validation configuration
+- `CardExpiryOptions` / `CvvOptions` - Interfaces for `cardExpiry` (`now`) and `cvv` (`brand`) options
 - `PhoneFormat` / `CountryCode` - String-literal unions for `phone` / `zipCode` options
 - `CustomValidatorFunction` / `AsyncValidatorFunction` / `TransformFunction` - Callback types
 - `BaseValidator` - The chainable validator class
@@ -705,7 +751,7 @@ npm audit
 # Type-check the TypeScript definitions (runs test-types.ts)
 npm run type-check
 
-# Check the bundle-size budget (5 kB)
+# Check the bundle-size budget (6 kB)
 npm run size
 
 # Run the usage examples
