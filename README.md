@@ -38,7 +38,7 @@ const form = useForm({ resolver: standardSchemaResolver(signup) });
 // errors.email.message -> 'Invalid email format'
 ```
 
-Step-by-step recipes, each tested against the framework's current release: [React Hook Form](docs/recipes/react-hook-form.md), [TanStack Form](docs/recipes/tanstack-form.md), [tRPC](docs/recipes/trpc.md), [Hono](docs/recipes/hono.md), [Express](docs/recipes/express.md) and [Next.js server actions](docs/recipes/nextjs-server-actions.md).
+Step-by-step recipes, each tested against the framework's current release: [React Hook Form](docs/recipes/react-hook-form.md), [TanStack Form](docs/recipes/tanstack-form.md), [tRPC](docs/recipes/trpc.md), [Hono](docs/recipes/hono.md), [Express](docs/recipes/express.md), [Fastify](docs/recipes/fastify.md) and [Next.js server actions](docs/recipes/nextjs-server-actions.md).
 
 ### Why snap-validate?
 
