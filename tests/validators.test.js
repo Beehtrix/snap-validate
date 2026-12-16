@@ -246,6 +246,48 @@ describe('Snap Validate Tests', () => {
       expect(Date.now() - start).toBeLessThan(50);
     });
 
+    test('should accept a 64-character local part', () => {
+      expect(
+        validators.email('a'.repeat(64) + '@example.com').validate().isValid
+      ).toBe(true);
+    });
+
+    test('should reject a local part over 64 characters', () => {
+      expect(
+        validators.email('a'.repeat(65) + '@example.com').validate().errors
+      ).toEqual(['Invalid email format']);
+    });
+
+    test('should accept a 63-character domain label', () => {
+      expect(
+        validators.email('a@' + 'b'.repeat(63) + '.com').validate().isValid
+      ).toBe(true);
+    });
+
+    test('should reject a domain label over 63 characters', () => {
+      expect(
+        validators.email('a@' + 'b'.repeat(64) + '.com').validate().errors
+      ).toEqual(['Invalid email format']);
+    });
+
+    test('should accept a 254-character address', () => {
+      const domain =
+        'b'.repeat(63) + '.' + 'c'.repeat(63) + '.' + 'd'.repeat(61);
+      const value = 'a'.repeat(64) + '@' + domain;
+      expect(value).toHaveLength(254);
+      expect(validators.email(value).validate().isValid).toBe(true);
+    });
+
+    test('should reject an address over 254 characters', () => {
+      const domain =
+        'b'.repeat(63) + '.' + 'c'.repeat(63) + '.' + 'd'.repeat(62);
+      const value = 'a'.repeat(64) + '@' + domain;
+      expect(value).toHaveLength(255);
+      expect(validators.email(value).validate().errors).toEqual([
+        'Invalid email format'
+      ]);
+    });
+
     test('should still accept dotted and tagged addresses', () => {
       expect(
         validators.email('first.last@example.com').validate().isValid
