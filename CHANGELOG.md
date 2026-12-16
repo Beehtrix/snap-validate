@@ -21,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **URL ports** - `validators.url` now rejects nonnumeric ports and ports above 65535 while allowing an empty port and colons in credentials, IPv6 addresses, paths, queries and fragments. ([#115](https://github.com/aniru-dh21/snap-validate/issues/115))
+
 - **`creditCard` rejects numbers starting with 0** - an all-zero number like `0000 0000 0000 0000` passed, because its Luhn sum is 0. No card network issues numbers starting with 0, so these now fail with "Invalid credit card number". ([#102](https://github.com/aniru-dh21/snap-validate/issues/102))
 - **Email check is linear on long input** - the email pattern could split a long domain with many dots in many ways, so rejecting a 10,000-character address took up to ~100 ms on slow machines (inputs over 10,000 characters were already refused before the pattern ran). The pattern now only checks for one `@` with something on each side, and the dot rules are plain string checks, so the same input takes under 1 ms.
 - **Email addresses ending in a dot are rejected** - `a@example.com.` used to pass.

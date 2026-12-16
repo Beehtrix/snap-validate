@@ -952,6 +952,47 @@ describe('Snap Validate Tests', () => {
   });
 
   describe('URL Validation', () => {
+    test.each([
+      'http://localhost:3000',
+      'https://example.com:443',
+      'http://example.com:0',
+      'http://example.com:65535',
+      'http://example.com:/',
+      'http://user:pass@example.com/',
+      'http://[::1]/',
+      'http://[::1]:8080/',
+      'http://example.com/a:99999',
+      'http://example.com/?t=1:2',
+      'http://example.com?t=1:99999',
+      'http://example.com#part:99999'
+    ])('accepts a valid or omitted port in %s', (value) => {
+      expect(validators.url(value).validate().isValid).toBe(true);
+    });
+
+    test.each([
+      'http://example.com:65536',
+      'http://example.com:99999',
+      'http://example.com:8080abc',
+      'http://example.com:-1',
+      'http://example.com:1e2',
+      'http://[::1]:99999/',
+      'ftp://user:pass@example.com:65536/file',
+      'http://example.com:99999/?email=a@b.com'
+    ])('rejects an invalid port in %s', (value) => {
+      const result = validators.url(value).validate();
+      expect(result.isValid).toBe(false);
+      expect(result.errors).toContain('Invalid URL format');
+    });
+
+    test.each(['gopher://example.com:99999', 'http:// example.com:99999'])(
+      'reports only one error when both the URL and port are invalid in %s',
+      (value) => {
+        expect(validators.url(value).validate().errors).toEqual([
+          'Invalid URL format'
+        ]);
+      }
+    );
+
     test('should validate HTTPS URL', () => {
       const result = validators.url('https://example.com').validate();
       expect(result.isValid).toBe(true);

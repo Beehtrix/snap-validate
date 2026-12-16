@@ -37,6 +37,11 @@ const cases = [
     'url: long host then space',
     () => validators.url('http://a' + 'a'.repeat(N) + ' x')
   ],
+  ['url: long numeric port', () => validators.url('http://a:' + '9'.repeat(N))],
+  [
+    'url: long authority before query',
+    () => validators.url('http://' + 'a'.repeat(N - 8) + ':x?y')
+  ],
   ['phone us: long digits', () => validators.phone('1'.repeat(N))],
   ['phone in: long digits', () => validators.phone('9'.repeat(N), 'in')],
   [

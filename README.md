@@ -332,8 +332,12 @@ validators.cvv(cvv, { brand: detectCardBrand(cardNumber) }).validate();
 
 ### URL Validation
 
+An explicit port must contain only digits and be between 0 and 65535. An empty port uses the default for the protocol.
+
 ```javascript
 validators.url('https://example.com').validate();
+validators.url('http://localhost:3000').validate().isValid; // true
+validators.url('http://localhost:65536').validate().isValid; // false
 ```
 
 ### Password Validation
